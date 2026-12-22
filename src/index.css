@@ -1,0 +1,477 @@
+@import "tailwindcss";
+@custom-variant dark (&:where(.dark, .dark *));
+
+/* =========================================================
+   Material 3 Expressive Tonal Token System
+   ========================================================= */
+
+:root {
+  --font-display: 'Plus Jakarta Sans', system-ui, -apple-system, sans-serif;
+  --font-body: 'DM Sans', system-ui, -apple-system, sans-serif;
+  --font-mono: 'JetBrains Mono', ui-monospace, SFMono-Regular, monospace;
+
+  --m3-ease: cubic-bezier(0.2, 0, 0, 1);
+  --m3-spring: cubic-bezier(0.16, 1, 0.3, 1);
+
+  /* Neutral Canvas (Fjord default, light) */
+  --m3-surface: #f7f9fc;
+  --m3-surface-container-lowest: #ffffff;
+  --m3-surface-container-low: #f1f4f9;
+  --m3-surface-container: #eaeff6;
+  --m3-surface-container-high: #e3e9f2;
+  --m3-surface-container-highest: #dce3ee;
+
+  --m3-on-surface: #181c22;
+  --m3-on-surface-variant: #444d5b;
+  --m3-outline: #727c8c;
+  --m3-outline-variant: #c6cedb;
+
+  /* Dynamic Accent: Fjord (default) */
+  --m3-primary: #2e5c8f;
+  --m3-on-primary: #ffffff;
+  --m3-primary-container: #d3e4ff;
+  --m3-on-primary-container: #0c2f56;
+  --m3-secondary-container: #dce6f5;
+  --m3-on-secondary-container: #1f334d;
+
+  /* Semantic States */
+  --m3-error: #b3261e;
+  --m3-on-error: #ffffff;
+  --m3-error-container: #f9dedc;
+  --m3-on-error-container: #410e0b;
+  --m3-success: #1b6b43;
+  --m3-success-container: #d2f2df;
+  --m3-on-success-container: #08301c;
+  --m3-warning: #8f4f00;
+  --m3-warning-container: #ffebc7;
+  --m3-on-warning-container: #381e00;
+}
+
+:root[data-palette="sage"] {
+  --m3-surface: #f6f9f7;
+  --m3-surface-container-low: #eff4f1;
+  --m3-surface-container: #e8efeb;
+  --m3-surface-container-high: #e0eae5;
+  --m3-surface-container-highest: #d8e3dd;
+  --m3-primary: #286652;
+  --m3-primary-container: #bcecd8;
+  --m3-on-primary-container: #052e22;
+  --m3-secondary-container: #d8eae2;
+  --m3-on-secondary-container: #18362b;
+}
+
+:root[data-palette="iris"] {
+  --m3-surface: #f8f7fc;
+  --m3-surface-container-low: #f2f0fa;
+  --m3-surface-container: #ebe8f5;
+  --m3-surface-container-high: #e3dff0;
+  --m3-surface-container-highest: #dbd6eb;
+  --m3-primary: #4e4b99;
+  --m3-primary-container: #e1dfff;
+  --m3-on-primary-container: #191552;
+  --m3-secondary-container: #e3e1f2;
+  --m3-on-secondary-container: #2a274f;
+}
+
+:root[data-palette="berry"] {
+  --m3-surface: #fbf7f8;
+  --m3-surface-container-low: #f5eff1;
+  --m3-surface-container: #efe7ea;
+  --m3-surface-container-high: #e8dfe3;
+  --m3-surface-container-highest: #e1d7dc;
+  --m3-primary: #8a3454;
+  --m3-primary-container: #ffd8e4;
+  --m3-on-primary-container: #3a081e;
+  --m3-secondary-container: #f0dfe5;
+  --m3-on-secondary-container: #3d212d;
+}
+
+/* Dark Theme */
+.dark {
+  --m3-surface: #10141a;
+  --m3-surface-container-lowest: #0b0e13;
+  --m3-surface-container-low: #171c24;
+  --m3-surface-container: #1c222c;
+  --m3-surface-container-high: #242b37;
+  --m3-surface-container-highest: #2e3645;
+
+  --m3-on-surface: #e6eaf2;
+  --m3-on-surface-variant: #b3bccb;
+  --m3-outline: #8590a3;
+  --m3-outline-variant: #384152;
+
+  --m3-primary: #9fc9ff;
+  --m3-on-primary: #062f59;
+  --m3-primary-container: #184473;
+  --m3-on-primary-container: #d8e8ff;
+  --m3-secondary-container: #253447;
+  --m3-on-secondary-container: #d5e3f7;
+
+  --m3-error: #f2b8b5;
+  --m3-on-error: #601410;
+  --m3-error-container: #63201c;
+  --m3-on-error-container: #f9dedc;
+  --m3-success: #8dd8ae;
+  --m3-success-container: #14482d;
+  --m3-on-success-container: #c8f1d9;
+  --m3-warning: #ffca7d;
+  --m3-warning-container: #4f3107;
+  --m3-on-warning-container: #ffe6bf;
+}
+
+.dark[data-palette="sage"] {
+  --m3-surface: #0f1512;
+  --m3-surface-container-low: #161d1a;
+  --m3-surface-container: #1c2420;
+  --m3-surface-container-high: #242e29;
+  --m3-surface-container-highest: #2e3a34;
+  --m3-primary: #8fd5b8;
+  --m3-on-primary: #043324;
+  --m3-primary-container: #154d3a;
+  --m3-on-primary-container: #c0f0dc;
+  --m3-secondary-container: #22382f;
+  --m3-on-secondary-container: #d1ece1;
+}
+
+.dark[data-palette="iris"] {
+  --m3-surface: #121119;
+  --m3-surface-container-low: #191823;
+  --m3-surface-container: #1f1e2c;
+  --m3-surface-container-high: #272638;
+  --m3-surface-container-highest: #313046;
+  --m3-primary: #c2bfff;
+  --m3-on-primary: #241f6b;
+  --m3-primary-container: #39367c;
+  --m3-on-primary-container: #e4e2ff;
+  --m3-secondary-container: #2e2d48;
+  --m3-on-secondary-container: #e0def5;
+}
+
+.dark[data-palette="berry"] {
+  --m3-surface: #161114;
+  --m3-surface-container-low: #1f181c;
+  --m3-surface-container: #261e23;
+  --m3-surface-container-high: #30262c;
+  --m3-surface-container-highest: #3c3037;
+  --m3-primary: #ffb1c7;
+  --m3-on-primary: #521029;
+  --m3-primary-container: #6d233f;
+  --m3-on-primary-container: #ffdbe6;
+  --m3-secondary-container: #402833;
+  --m3-on-secondary-container: #f4dfe7;
+}
+
+/* High Contrast Accessibility Mode */
+:root[data-contrast="high"] {
+  --m3-on-surface: #000000;
+  --m3-on-surface-variant: #222730;
+  --m3-outline: #38404f;
+  --m3-outline-variant: #6b7688;
+}
+
+.dark[data-contrast="high"] {
+  --m3-on-surface: #ffffff;
+  --m3-on-surface-variant: #e2e8f2;
+  --m3-outline: #b6c0d1;
+  --m3-outline-variant: #7d899e;
+}
+
+/* Adjustable Font Scaling */
+:root[data-font-scale="sm"] {
+  font-size: 14px;
+}
+:root[data-font-scale="md"] {
+  font-size: 16px;
+}
+:root[data-font-scale="lg"] {
+  font-size: 18px;
+}
+:root[data-font-scale="xl"] {
+  font-size: 20px;
+}
+
+html,
+body {
+  background-color: var(--m3-surface);
+  color: var(--m3-on-surface);
+  font-family: var(--font-body);
+  -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
+  overflow-x: hidden;
+}
+
+.dark body {
+  letter-spacing: 0.008em;
+}
+
+h1, h2, h3, h4, .font-display {
+  font-family: var(--font-display);
+  text-wrap: balance;
+}
+
+.font-mono-tabular {
+  font-family: var(--font-mono);
+  font-variant-numeric: tabular-nums;
+}
+
+.tabular-nums {
+  font-variant-numeric: tabular-nums;
+}
+
+/* M3 Expressive Surfaces & Transitions */
+.m3-transition {
+  transition-property: background-color, border-color, color, transform, opacity, box-shadow;
+  transition-duration: 210ms;
+  transition-timing-function: var(--m3-spring);
+}
+
+.m3-press {
+  transition: transform 140ms var(--m3-spring), background-color 180ms var(--m3-ease), opacity 180ms var(--m3-ease);
+}
+.m3-press:active {
+  transform: scale(0.96);
+}
+
+.m3-hover-lift:hover {
+  transform: translateY(-1px);
+}
+
+@keyframes m3ViewEnter {
+  from {
+    opacity: 0;
+    transform: translateY(10px) scale(0.992);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0) scale(1);
+  }
+}
+
+@keyframes m3DetailEnter {
+  from {
+    opacity: 0;
+    transform: translateX(12px);
+  }
+  to {
+    opacity: 1;
+    transform: translateX(0);
+  }
+}
+
+@keyframes m3BackdropIn {
+  from {
+    opacity: 0;
+  }
+  to {
+    opacity: 1;
+  }
+}
+
+@keyframes m3ModalSpring {
+  from {
+    opacity: 0;
+    transform: translateY(20px) scale(0.96);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0) scale(1);
+  }
+}
+
+@keyframes m3ToastIn {
+  from {
+    opacity: 0;
+    transform: translateY(14px) scale(0.95);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0) scale(1);
+  }
+}
+
+@keyframes m3ListItemIn {
+  from {
+    opacity: 0;
+    transform: translateY(6px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+@keyframes m3SyncSlide {
+  0% {
+    transform: translateX(-100%);
+  }
+  100% {
+    transform: translateX(300%);
+  }
+}
+
+.m3-animate-view {
+  animation: m3ViewEnter 280ms var(--m3-spring) both;
+}
+
+.m3-animate-detail {
+  animation: m3DetailEnter 240ms var(--m3-spring) both;
+}
+
+.m3-animate-backdrop {
+  animation: m3BackdropIn 180ms var(--m3-ease) both;
+}
+
+.m3-animate-modal {
+  animation: m3ModalSpring 280ms var(--m3-spring) both;
+}
+
+.m3-animate-toast {
+  animation: m3ToastIn 240ms var(--m3-spring) both;
+}
+
+.m3-animate-item {
+  animation: m3ListItemIn 220ms var(--m3-spring) both;
+}
+
+@keyframes m3MenuIn {
+  from {
+    opacity: 0;
+    transform: translateY(-6px) scale(0.97);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0) scale(1);
+  }
+}
+
+.m3-animate-menu {
+  animation: m3MenuIn 180ms var(--m3-spring) both;
+}
+
+.m3-switch {
+  transition: background-color 200ms var(--m3-spring), border-color 200ms var(--m3-spring);
+}
+.m3-switch-thumb {
+  transition: transform 240ms var(--m3-spring), width 180ms var(--m3-spring), height 180ms var(--m3-spring), background-color 180ms var(--m3-ease), color 180ms var(--m3-ease);
+}
+
+.m3-sync-bar {
+  position: relative;
+  overflow: hidden;
+  height: 3px;
+  background: var(--m3-primary-container);
+}
+.m3-sync-bar::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  width: 35%;
+  background: var(--m3-primary);
+  border-radius: 999px;
+  animation: m3SyncSlide 1.15s cubic-bezier(0.4, 0, 0.2, 1) infinite;
+}
+
+/* Suppress native browser search input relics so only M3 icons render */
+input[type="search"]::-webkit-search-decoration,
+input[type="search"]::-webkit-search-cancel-button,
+input[type="search"]::-webkit-search-results-button,
+input[type="search"]::-webkit-search-results-decoration {
+  -webkit-appearance: none;
+  appearance: none;
+  display: none;
+}
+
+/* Utility to keep horizontal/vertical scrolling active without any visible scrollbar */
+.no-scrollbar {
+  -ms-overflow-style: none;
+  scrollbar-width: none;
+}
+.no-scrollbar::-webkit-scrollbar {
+  display: none;
+  width: 0;
+  height: 0;
+}
+
+/* Mobile view: remove all visible horizontal & vertical scrollbars while keeping touch scrolling */
+@media (max-width: 1023px) {
+  html,
+  body,
+  * {
+    -ms-overflow-style: none !important;
+    scrollbar-width: none !important;
+  }
+  html::-webkit-scrollbar,
+  body::-webkit-scrollbar,
+  *::-webkit-scrollbar {
+    display: none !important;
+    width: 0 !important;
+    height: 0 !important;
+  }
+}
+
+/* Desktop subtle tonal M3 scrollbar */
+@media (min-width: 1024px) {
+  * {
+    scrollbar-width: thin;
+    scrollbar-color: var(--m3-outline-variant) transparent;
+  }
+  *::-webkit-scrollbar {
+    width: 6px;
+    height: 6px;
+  }
+  *::-webkit-scrollbar-track {
+    background: transparent;
+  }
+  *::-webkit-scrollbar-thumb {
+    background-color: var(--m3-outline-variant);
+    border-radius: 999px;
+  }
+  *::-webkit-scrollbar-thumb:hover {
+    background-color: var(--m3-outline);
+  }
+}
+
+.pb-safe {
+  padding-bottom: env(safe-area-inset-bottom, 0px);
+}
+
+/* Focus rings for keyboard & screenreader accessibility */
+:focus-visible {
+  outline: 2.5px solid var(--m3-primary);
+  outline-offset: 2px;
+}
+
+/* Skip link */
+.skip-link {
+  position: absolute;
+  left: -9999px;
+  top: 0;
+  z-index: 100;
+}
+.skip-link:focus {
+  position: fixed;
+  left: 1rem;
+  top: 1rem;
+  padding: 0.75rem 1.25rem;
+  border-radius: 1rem;
+  background: var(--m3-primary);
+  color: var(--m3-on-primary);
+  font-weight: 600;
+}
+
+/* Respect reduced motion globally or via app setting */
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
+  }
+}
+
+:root[data-motion="reduced"] *,
+:root[data-motion="reduced"] *::before,
+:root[data-motion="reduced"] *::after {
+  animation-duration: 0.01ms !important;
+  transition-duration: 0.01ms !important;
+}

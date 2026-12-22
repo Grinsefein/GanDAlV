@@ -1,0 +1,6 @@
+{
+  "name": "Kontakte DAV",
+  "description": "Moderne Material 3 Expressive Web-App zur Verwaltung, Duplikaterkennung, Sicherung und Offline-Synchronisation von Nextcloud CardDAV Kontakten auf Desktop und Android.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}
