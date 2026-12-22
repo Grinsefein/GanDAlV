@@ -8,11 +8,11 @@ import {
   RefreshCw,
   Search,
   Settings,
-  Sparkles,
   Star,
   Sun,
   Users,
   UserRound,
+  Wrench,
   X,
 } from 'lucide-react';
 import type {
@@ -27,11 +27,13 @@ import type {
   SyncConflictInfo,
   SyncQueueItem,
   SyncSummary,
+  ToolChangePreview,
 } from './types/contacts';
 import { DEFAULT_SETTINGS } from './lib/seedData';
 import { applyDemoReset, loadPersistedState, savePersistedKey } from './lib/storage';
 import { filterAndSortContacts, formatRelativeSync, groupContactsByInitial } from './lib/contactsUtils';
 import { findDuplicates, mergeContacts } from './lib/duplicates';
+import { buildHygieneReport } from './lib/toolsEngine';
 import { contactToVCard, createBackupPayload, parseVCards } from './lib/vcard';
 import { useOnlineStatus } from './hooks/useOnlineStatus';
 import { ContactListItem } from './components/ContactListItem';
@@ -40,7 +42,7 @@ import { ContactEditorModal } from './components/ContactEditorModal';
 import { ConflictModal } from './components/ConflictModal';
 import { ReAuthModal } from './components/ReAuthModal';
 import { GroupsView } from './components/GroupsView';
-import { DuplicatesView } from './components/DuplicatesView';
+import { ToolsHubView } from './components/tools/ToolsHubView';
 import { DataBackupView } from './components/DataBackupView';
 import { SettingsView } from './components/SettingsView';
 import { PWAInstallButton } from './components/PWAInstallButton';
@@ -265,6 +267,12 @@ export default function App() {
   const duplicates = useMemo(
     () => findDuplicates(contacts, dismissedDuplicates),
     [contacts, dismissedDuplicates]
+  );
+
+  const toolsBadgeCount = useMemo(
+    () =>
+      buildHygieneReport(contacts, groups, duplicates, settings.defaultCountryCode || '+49').issues.length,
+    [contacts, groups, duplicates, settings.defaultCountryCode]
   );
 
   const selectedContact = useMemo(
@@ -1280,6 +1288,152 @@ export default function App() {
     notify('Demo-Daten wiederhergestellt');
   };
 
+  const createPreToolBackup = (label: string) => {
+    const preSnap = createBackupPayload(contacts, groups, `Vor Tool: ${label}`);
+    preSnap.source = 'pre-tool';
+    setBackups((prev) => [preSnap, ...prev].slice(0, 25));
+  };
+
+  const handleApplyToolChanges = (label: string, previews: ToolChangePreview[]) => {
+    if (previews.length === 0) return;
+    createPreToolBackup(label);
+
+    const updateMap = new Map<string, Contact>();
+    const deleteSet = new Set<string>();
+    for (const p of previews) {
+      if (p.action === 'delete') {
+        deleteSet.add(p.uid);
+      } else if (p.action === 'update' && p.nextContact) {
+        updateMap.set(p.uid, p.nextContact);
+      }
+    }
+
+    const byUid = new Map(contacts.map((c) => [c.uid, c]));
+    setContacts((prev) =>
+      prev
+        .filter((c) => !deleteSet.has(c.uid))
+        .map((c) => updateMap.get(c.uid) || c)
+    );
+
+    if (selectedUid && deleteSet.has(selectedUid)) {
+      setSelectedUid(null);
+    }
+
+    for (const uid of deleteSet) {
+      const target = byUid.get(uid);
+      if (target) {
+        enqueueOperation({
+          uid: target.uid,
+          operation: 'delete',
+          contactName: target.fullName,
+          href: target.href,
+          etag: target.etag,
+        });
+      }
+    }
+    for (const next of updateMap.values()) {
+      enqueueOperation({
+        uid: next.uid,
+        operation: 'upsert',
+        contactName: next.fullName,
+        href: next.href,
+        etag: next.etag,
+        addressbookUrl: next.addressbookUrl,
+      });
+    }
+
+    notify(
+      `${previews.length} ${previews.length === 1 ? 'Änderung' : 'Änderungen'} angewendet (Backup automatisch gespeichert)`
+    );
+  };
+
+  const handleApplyToolMoves = async (label: string, moves: ToolChangePreview[]) => {
+    if (moves.length === 0) return;
+    if (!session) {
+      notify('Verschieben ist nur mit verbundener Nextcloud möglich.');
+      return;
+    }
+    createPreToolBackup(label);
+    const byUid = new Map(contacts.map((c) => [c.uid, c]));
+    let moved = 0;
+    for (const m of moves) {
+      const c = byUid.get(m.uid);
+      if (!c || !m.targetAddressbookUrl) continue;
+      await handleMoveContact(c, m.targetAddressbookUrl);
+      moved++;
+    }
+    notify(`${moved} ${moved === 1 ? 'Kontakt' : 'Kontakte'} verschoben (Backup gespeichert)`);
+  };
+
+  const handleDeleteUnusedGroups = (names: string[]) => {
+    if (names.length === 0) return;
+    createPreToolBackup('Unbenutzte Gruppen entfernen');
+    const removeSet = new Set(names);
+    setGroups((prev) => prev.filter((g) => !removeSet.has(g.name)));
+    notify(`${names.length} unbenutzte Gruppen entfernt`);
+  };
+
+  const handleImportFromReadOnlyBook = async (sourceBookUrl: string, targetBookUrl: string) => {
+    if (!session) {
+      notify('Bitte zuerst mit Nextcloud verbinden.');
+      return;
+    }
+    try {
+      const res = await fetch('/api/carddav/sync', {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+          Authorization: `Bearer ${session.token}`,
+        },
+        body: JSON.stringify({
+          addressbookUrl: sourceBookUrl,
+          knownEtags: {},
+          forceFull: true,
+        }),
+      });
+      if (res.status === 401) {
+        setReAuthOpen(true);
+        return;
+      }
+      const data = (await res.json().catch(() => ({}))) as {
+        contacts?: Array<{ vcard?: string }>;
+        error?: string;
+      };
+      if (!res.ok) {
+        notify(data.error || 'System-Adressbuch konnte nicht gelesen werden.');
+        return;
+      }
+      const existingEmails = new Set(
+        contacts.flatMap((c) => c.emails.map((e) => e.value.toLowerCase().trim())).filter(Boolean)
+      );
+      const parsed: Contact[] = [];
+      for (const item of data.contacts || []) {
+        if (!item.vcard) continue;
+        parsed.push(...parseVCards(item.vcard));
+      }
+      const fresh = parsed
+        .filter((c) => {
+          const emailHit = c.emails.some((e) => existingEmails.has(e.value.toLowerCase().trim()));
+          return !emailHit;
+        })
+        .map((c) => ({
+          ...c,
+          uid: `sys-${c.uid}-${Math.random().toString(36).slice(2, 6)}`,
+          href: undefined,
+          etag: undefined,
+          addressbookUrl: targetBookUrl,
+          dirty: true,
+        }));
+      if (fresh.length === 0) {
+        notify('Alle Kontakte aus diesem System-Adressbuch sind bereits vorhanden.');
+        return;
+      }
+      handleImportContacts(fresh);
+    } catch {
+      notify('Netzwerkfehler beim Lesen des System-Adressbuchs.');
+    }
+  };
+
   const navItems: Array<{
     id: NavSection;
     label: string;
@@ -1288,7 +1442,7 @@ export default function App() {
   }> = [
     { id: 'contacts', label: 'Kontakte', icon: UserRound },
     { id: 'groups', label: 'Gruppen', icon: Users },
-    { id: 'duplicates', label: 'Duplikate', icon: Sparkles, badge: duplicates.length || undefined },
+    { id: 'duplicates', label: 'Tools', icon: Wrench, badge: toolsBadgeCount || undefined },
     { id: 'data', label: 'Backup', icon: Archive },
     { id: 'settings', label: 'Einstellungen', icon: Settings },
   ];
@@ -1746,20 +1900,37 @@ export default function App() {
         )}
 
         {activeNav === 'duplicates' && (
-          <DuplicatesView
+          <ToolsHubView
             contacts={contacts}
+            groups={groups}
             duplicates={duplicates}
-            dismissedCount={dismissedDuplicates.length}
+            dismissedDuplicateCount={dismissedDuplicates.length}
+            backups={backups}
+            addressbooks={session?.addressbooks || []}
+            connected={Boolean(session)}
+            settings={settings}
+            onUpdateSettings={(patch) => setSettings((prev) => ({ ...prev, ...patch }))}
             onMergePair={handleMergePair}
             onDismissPair={(pairId) => {
               setDismissedDuplicates((prev) => [...prev, pairId]);
               notify('Vorschlag ignoriert');
             }}
-            onMergeAll={handleMergeAll}
-            onResetDismissed={() => {
+            onMergeAllDuplicates={handleMergeAll}
+            onResetDismissedDuplicates={() => {
               setDismissedDuplicates([]);
               notify('Ignorierte Duplikat-Vorschläge wieder eingeblendet');
             }}
+            onApplyChanges={handleApplyToolChanges}
+            onApplyMoves={handleApplyToolMoves}
+            onDeleteUnusedGroups={handleDeleteUnusedGroups}
+            onRestoreBackup={handleRestoreBackup}
+            onImportContacts={(imported, _label) => handleImportContacts(imported)}
+            onOpenContact={(uid) => {
+              setSelectedUid(uid);
+              setMobileShowDetail(true);
+              navigateTo('contacts');
+            }}
+            onImportFromReadOnlyBook={handleImportFromReadOnlyBook}
           />
         )}
 

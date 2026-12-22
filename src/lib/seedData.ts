@@ -9,6 +9,8 @@ export const DEFAULT_SETTINGS: AppSettings = {
   screenReaderHints: true,
   sortMode: 'firstName',
   autoSyncMinutes: 15,
+  defaultCountryCode: '+49',
+  dryRunEnabled: true,
 };
 
 export const INITIAL_GROUPS: ContactGroup[] = [

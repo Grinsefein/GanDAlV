@@ -134,7 +134,7 @@ export interface BackupSnapshot {
   label: string;
   contactCount: number;
   groupCount: number;
-  source: 'manual' | 'auto' | 'pre-import';
+  source: 'manual' | 'auto' | 'pre-import' | 'pre-tool';
   contacts: Contact[];
   groups: ContactGroup[];
 }
@@ -181,4 +181,91 @@ export interface AppSettings {
   sortMode: SortMode;
   autoSyncMinutes: number;
   defaultAddressbookUrl?: string;
+  defaultCountryCode?: string;
+  dryRunEnabled?: boolean;
 }
+
+export type ToolId =
+  | 'duplicates'
+  | 'phone-normalize'
+  | 'name-hygiene'
+  | 'address-date'
+  | 'vcard-cleanup'
+  | 'bulk-edit'
+  | 'addressbook-split'
+  | 'group-hygiene'
+  | 'snapshot-diff'
+  | 'completeness'
+  | 'photo-manager'
+  | 'client-compat'
+  | 'zombies'
+  | 'recently-contacted'
+  | 'csv-mapper'
+  | 'hygiene-report';
+
+export interface ToolFieldDiff {
+  field: string;
+  before: string;
+  after: string;
+}
+
+export interface ToolChangePreview {
+  uid: string;
+  fullName: string;
+  action: 'update' | 'delete' | 'move';
+  fieldDiffs: ToolFieldDiff[];
+  nextContact?: Contact;
+  targetAddressbookUrl?: string;
+  targetAddressbookName?: string;
+  reason?: string;
+}
+
+export type HygieneSeverity = 'info' | 'warn' | 'error';
+
+export interface HygieneIssue {
+  id: string;
+  uid: string;
+  fullName: string;
+  severity: HygieneSeverity;
+  category:
+    | 'phone'
+    | 'name'
+    | 'address'
+    | 'date'
+    | 'vcard'
+    | 'completeness'
+    | 'compat'
+    | 'zombie'
+    | 'photo'
+    | 'group'
+    | 'duplicate';
+  message: string;
+  detail?: string;
+}
+
+export interface HygieneReport {
+  generatedAt: string;
+  totalContacts: number;
+  totalGroups: number;
+  issues: HygieneIssue[];
+  countsByCategory: Record<string, number>;
+  countsBySeverity: Record<HygieneSeverity, number>;
+  outdatedDomains: Array<{ domain: string; count: number }>;
+  sharedPhones: Array<{ normalized: string; names: string[] }>;
+}
+
+export interface SnapshotDiffEntry {
+  uid: string;
+  fullName: string;
+  status: 'added' | 'modified' | 'removed';
+  diffs: ToolFieldDiff[];
+}
+
+export interface SnapshotDiffSummary {
+  snapshotId: string;
+  snapshotLabel: string;
+  added: SnapshotDiffEntry[];
+  modified: SnapshotDiffEntry[];
+  removed: SnapshotDiffEntry[];
+}
+
