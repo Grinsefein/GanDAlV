@@ -148,8 +148,21 @@ export function normalizeBasePath(baseUrl: URL): string {
 }
 
 export function resolveSameOriginUrl(baseOrigin: string, hrefOrUrl: string): string {
+  const base = new URL(baseOrigin);
   const resolved = new URL(hrefOrUrl, baseOrigin);
-  if (resolved.origin !== baseOrigin) {
+  // Reverse proxies sometimes make Nextcloud emit absolute http:// DAV hrefs on an
+  // HTTPS deployment. Treat same-host http URLs as https instead of rejecting them.
+  if (
+    resolved.origin !== base.origin &&
+    base.protocol === 'https:' &&
+    resolved.protocol === 'http:' &&
+    resolved.hostname.toLowerCase() === base.hostname.toLowerCase() &&
+    (resolved.port === '' || resolved.port === '80' || resolved.port === base.port)
+  ) {
+    resolved.protocol = 'https:';
+    resolved.port = base.port;
+  }
+  if (resolved.origin !== base.origin) {
     throw new Error('Antwort enthält eine unzulässige Weiterleitung auf einen anderen Server.');
   }
   return resolved.toString();
@@ -212,7 +225,14 @@ function pinnedHttpRequest(
         headers: reqHeaders,
         servername: isHttps && !net.isIP(url.hostname.replace(/^\[|\]$/g, '')) ? url.hostname : undefined,
         // Pin directly to the SSRF-validated public IP to prevent DNS rebinding / dual-stack private hops
-        lookup: (_hostname, _opts, cb) => {
+        lookup: (_hostname, opts, cb) => {
+          if (opts && typeof opts === 'object' && 'all' in opts && opts.all) {
+            (cb as unknown as (err: NodeJS.ErrnoException | null, addresses: Array<{ address: string; family: number }>) => void)(
+              null,
+              [{ address: pinnedAddress, family: pinnedFamily }]
+            );
+            return;
+          }
           cb(null, pinnedAddress, pinnedFamily);
         },
         timeout: timeoutMs,
@@ -305,7 +325,21 @@ async function fetchWithValidatedRedirects(
     if (res.status >= 300 && res.status < 400) {
       const location = res.headers.get('location');
       if (!location) throw new Error('Ungültige Weiterleitung vom Server erhalten.');
-      const nextUrl = new URL(location, currentUrl);
+      let nextUrl = new URL(location, currentUrl);
+
+      // Some Nextcloud reverse proxies redirect to absolute http:// URLs even when the
+      // client connected via https (e.g. /.well-known/carddav). Upgrade same-host
+      // http redirects back to https instead of rejecting them or downgrading.
+      const currentParsed = new URL(currentUrl);
+      const isSameHostHttpRedirect =
+        currentParsed.protocol === 'https:' &&
+        nextUrl.protocol === 'http:' &&
+        nextUrl.hostname.toLowerCase() === allowedParsed.hostname.toLowerCase() &&
+        (nextUrl.port === '' || nextUrl.port === '80' || nextUrl.port === allowedParsed.port);
+      if (isSameHostHttpRedirect) {
+        nextUrl.protocol = 'https:';
+        nextUrl.port = allowedParsed.port;
+      }
 
       const isSameOrigin = nextUrl.origin === currentOrigin;
       const isHttpsUpgradeSameHost =
