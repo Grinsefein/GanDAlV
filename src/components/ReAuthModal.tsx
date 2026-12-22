@@ -33,7 +33,7 @@ export const ReAuthModal: React.FC<ReAuthModalProps> = ({
     setLoading(true);
     setError(null);
     try {
-      await onReAuthenticate(password);
+      await onReAuthenticate(password.trim());
       setPassword('');
     } catch (err) {
       setError(err instanceof Error ? err.message : 'Anmeldung fehlgeschlagen.');

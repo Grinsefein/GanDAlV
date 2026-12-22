@@ -22,6 +22,7 @@ import type {
   ThemeMode,
 } from '../types/contacts';
 import { formatRelativeSync } from '../lib/contactsUtils';
+import { normalizeNextcloudBaseUrl } from '../lib/nextcloudUrl';
 import { PWAInstallButton } from './PWAInstallButton';
 import { M3Select, M3Switch } from './m3';
 
@@ -82,16 +83,24 @@ export const SettingsView: React.FC<SettingsViewProps> = ({
   const [connectError, setConnectError] = useState<string | null>(null);
   const [showResetConfirm, setShowResetConfirm] = useState(false);
 
+  const normalizedPreview = serverUrl.trim() ? normalizeNextcloudBaseUrl(serverUrl) : null;
+
   const handleConnectSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     setConnectError(null);
-    if (!serverUrl.trim() || !username.trim() || !appPassword) {
-      setConnectError('Bitte Server-URL, Benutzername und Nextcloud-App-Passwort eingeben.');
+    if (!serverUrl.trim() || !username.trim() || !appPassword.trim()) {
+      setConnectError('Bitte Nextcloud-Domain, Benutzername und App-Passwort eingeben.');
       return;
     }
+    const normalized = normalizeNextcloudBaseUrl(serverUrl);
+    if (!normalized.ok) {
+      setConnectError(normalized.error);
+      return;
+    }
+    setServerUrl(normalized.normalizedUrl);
     setConnecting(true);
     try {
-      await onConnect(serverUrl.trim(), username.trim(), appPassword);
+      await onConnect(normalized.normalizedUrl, username.trim(), appPassword.trim());
       setAppPassword('');
     } catch (err) {
       setConnectError(err instanceof Error ? err.message : 'Verbindung fehlgeschlagen.');
@@ -206,16 +215,34 @@ export const SettingsView: React.FC<SettingsViewProps> = ({
             <div className="grid grid-cols-1 md:grid-cols-2 gap-3.5">
               <div className="md:col-span-2">
                 <label htmlFor="nc-url" className="mb-1.5 block text-xs font-semibold text-[var(--m3-on-surface-variant)]">
-                  Nextcloud-Server-URL
+                  Nextcloud-Domain oder Server-URL
                 </label>
                 <input
                   id="nc-url"
-                  type="url"
+                  type="text"
+                  inputMode="url"
+                  autoCapitalize="none"
+                  autoCorrect="off"
+                  spellCheck={false}
                   value={serverUrl}
                   onChange={(e) => setServerUrl(e.target.value)}
-                  placeholder="https://cloud.deine-domain.de"
+                  placeholder="cloud.deine-domain.de"
                   className="w-full rounded-2xl border border-[var(--m3-outline-variant)] bg-[var(--m3-surface-container-lowest)] px-4 py-2.5 text-sm"
                 />
+                {normalizedPreview && normalizedPreview.ok ? (
+                  <p className="mt-1.5 text-xs text-[var(--m3-on-surface-variant)]">
+                    Verbindungsziel:{' '}
+                    <span className="font-semibold text-[var(--m3-on-surface)] break-all">
+                      {normalizedPreview.normalizedUrl}
+                    </span>
+                    <span className="mx-1.5">·</span>
+                    <span>CardDAV wird automatisch erkannt</span>
+                  </p>
+                ) : (
+                  <p className="mt-1.5 text-xs text-[var(--m3-on-surface-variant)]">
+                    Domain genügt (z. B. <span className="font-medium">cloud.beispiel.de</span> oder <span className="font-medium">beispiel.de/nextcloud</span>) – <span className="font-medium">https://</span> und CardDAV-Pfad werden automatisch ergänzt.
+                  </p>
+                )}
               </div>
               <div>
                 <label htmlFor="nc-user" className="mb-1.5 block text-xs font-semibold text-[var(--m3-on-surface-variant)]">

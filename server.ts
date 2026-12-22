@@ -246,38 +246,39 @@ async function startServer() {
     try {
       const serverUrlRaw = typeof req.body?.serverUrl === 'string' ? req.body.serverUrl : '';
       const username = typeof req.body?.username === 'string' ? req.body.username.trim() : '';
-      const appPassword = typeof req.body?.appPassword === 'string' ? req.body.appPassword : '';
+      const appPassword = typeof req.body?.appPassword === 'string' ? req.body.appPassword.trim() : '';
 
-      if (!serverUrlRaw || !username || !appPassword) {
-        res.status(400).json({ error: 'Bitte Server-URL, Benutzername und App-Passwort ausfüllen.' });
+      if (!serverUrlRaw.trim() || !username || !appPassword) {
+        res.status(400).json({ error: 'Bitte Domain/Server-URL, Benutzername und App-Passwort ausfüllen.' });
         return;
       }
 
-      const parsedUrl = await validateSafeServerUrl(serverUrlRaw);
+      const validatedTarget = await validateSafeServerUrl(serverUrlRaw);
       const authHeader = buildBasicAuth(username, appPassword);
-      const addressbooks = await discoverAddressbooks(parsedUrl, username, authHeader);
+      const discovery = await discoverAddressbooks(validatedTarget.url, username, authHeader);
 
-      if (addressbooks.length === 0) {
+      if (discovery.addressbooks.length === 0) {
         res.status(404).json({ error: 'Verbindung erfolgreich, aber keine CardDAV-Adressbücher gefunden.' });
         return;
       }
 
       const token = crypto.randomBytes(32).toString('hex');
       const encrypted = encryptSecret(authHeader);
+      const canonicalServerUrl = discovery.serverUrl.replace(/\/+$/, '');
       sessions.set(token, {
-        serverUrl: parsedUrl.toString().replace(/\/+$/, ''),
-        origin: parsedUrl.origin,
+        serverUrl: canonicalServerUrl,
+        origin: discovery.origin,
         username,
-        addressbooks,
+        addressbooks: discovery.addressbooks,
         ...encrypted,
         expiresAt: Date.now() + SESSION_TTL_MS,
       });
 
       res.json({
         token,
-        serverUrl: parsedUrl.toString().replace(/\/+$/, ''),
+        serverUrl: canonicalServerUrl,
         username,
-        addressbooks,
+        addressbooks: discovery.addressbooks,
       });
     } catch (err) {
       const message = err instanceof Error ? err.message : 'Verbindung zum Nextcloud-Server fehlgeschlagen.';
