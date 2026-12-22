@@ -75,13 +75,21 @@ function isPrivateIP(ip: string): boolean {
   return true;
 }
 
-export async function validateSafeServerUrl(rawUrl: string): Promise<ValidatedServerTarget> {
-  const normalized = normalizeNextcloudBaseUrl(rawUrl);
-  if (!normalized.ok) {
-    throw new Error(normalized.error);
+async function validateSafeTargetUrl(rawUrl: string | URL): Promise<ValidatedServerTarget> {
+  let parsed: URL;
+  try {
+    parsed = rawUrl instanceof URL ? new URL(rawUrl.toString()) : new URL(rawUrl);
+  } catch {
+    throw new Error('Die angegebene Server-URL ist ungültig.');
   }
 
-  const parsed = new URL(normalized.normalizedUrl);
+  if (parsed.protocol !== 'https:' && parsed.protocol !== 'http:') {
+    throw new Error('Es werden nur HTTP- und HTTPS-Adressen unterstützt.');
+  }
+  if (parsed.username || parsed.password) {
+    throw new Error('Zugangsdaten bitte nicht direkt in der URL übergeben.');
+  }
+
   const host = parsed.hostname.toLowerCase();
 
   if (
@@ -140,6 +148,14 @@ export async function validateSafeServerUrl(rawUrl: string): Promise<ValidatedSe
     pinnedAddress: chosen.address,
     pinnedFamily: chosen.family === 6 ? 6 : 4,
   };
+}
+
+export async function validateSafeServerUrl(rawUrl: string): Promise<ValidatedServerTarget> {
+  const normalized = normalizeNextcloudBaseUrl(rawUrl);
+  if (!normalized.ok) {
+    throw new Error(normalized.error);
+  }
+  return validateSafeTargetUrl(normalized.normalizedUrl);
 }
 
 export function normalizeBasePath(baseUrl: URL): string {
@@ -309,7 +325,7 @@ async function fetchWithValidatedRedirects(
   const baseHeaders = buildHeadersRecord(rest.headers);
 
   for (let hop = 0; hop <= 5; hop++) {
-    const validated = await validateSafeServerUrl(currentUrl);
+    const validated = await validateSafeTargetUrl(currentUrl);
     const res = await pinnedHttpRequest(
       validated,
       method,
