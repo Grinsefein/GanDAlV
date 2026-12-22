@@ -72,15 +72,25 @@ export default function App() {
 
   // Navigation & UI state
   const [activeNav, setActiveNav] = useState<NavSection>('contacts');
-  const [selectedUid, setSelectedUid] = useState<string | null>(null);
+  const [selectedUids, setSelectedUids] = useState<Set<string>>(new Set());
   const [mobileShowDetail, setMobileShowDetail] = useState(false);
   const [searchQuery, setSearchQuery] = useState('');
   const [groupFilter, setGroupFilter] = useState<string | null>(null);
   const [onlyStarred, setOnlyStarred] = useState(false);
 
+  // Helper to get single selected UID for detail view (backward compatibility)
+  const selectedUid = selectedUids.size === 1 ? Array.from(selectedUids)[0] : null;
+  const setSelectedUid = (uid: string | null) => {
+    setSelectedUids(uid ? new Set([uid]) : new Set());
+  };
+
   // Editor modal
   const [editorOpen, setEditorOpen] = useState(false);
   const [editingContact, setEditingContact] = useState<Contact | null>(null);
+  
+  // Inline editing state
+  const [isInlineEditing, setIsInlineEditing] = useState(false);
+  const [inlineEditingContact, setInlineEditingContact] = useState<Contact | null>(null);
 
   // Nextcloud live CardDAV session (in-memory token)
   const [session, setSession] = useState<ConnectedSession | null>(null);
@@ -258,6 +268,57 @@ export default function App() {
       }),
     [contacts, searchQuery, groupFilter, onlyStarred, settings.sortMode]
   );
+
+  // Multi-selection handlers
+  const handleSelectContact = (uid: string, ctrlKey: boolean = false, shiftKey: boolean = false) => {
+    if (ctrlKey) {
+      // Toggle selection
+      setSelectedUids((prev) => {
+        const next = new Set(prev);
+        if (next.has(uid)) {
+          next.delete(uid);
+        } else {
+          next.add(uid);
+        }
+        return next;
+      });
+    } else if (shiftKey && selectedUids.size > 0) {
+      // Range selection
+      const lastSelected = Array.from(selectedUids).pop();
+      if (lastSelected) {
+        const lastIndex = filteredContacts.findIndex((c) => c.uid === lastSelected);
+        const currentIndex = filteredContacts.findIndex((c) => c.uid === uid);
+        if (lastIndex !== -1 && currentIndex !== -1) {
+          const start = Math.min(lastIndex, currentIndex);
+          const end = Math.max(lastIndex, currentIndex);
+          const rangeUids = filteredContacts.slice(start, end + 1).map((c) => c.uid);
+          setSelectedUids((prev) => new Set([...prev, ...rangeUids]));
+          return;
+        }
+      }
+      setSelectedUids(new Set([uid]));
+    } else {
+      // Single selection
+      setSelectedUids(new Set([uid]));
+    }
+  };
+
+  const handleSelectAll = () => {
+    setSelectedUids(new Set(filteredContacts.map((c) => c.uid)));
+  };
+
+  // Keyboard shortcuts
+  useEffect(() => {
+    const handleKeyDown = (e: KeyboardEvent) => {
+      if ((e.ctrlKey || e.metaKey) && e.key === 'a' && activeNav === 'contacts') {
+        e.preventDefault();
+        handleSelectAll();
+      }
+    };
+
+    window.addEventListener('keydown', handleKeyDown);
+    return () => window.removeEventListener('keydown', handleKeyDown);
+  }, [filteredContacts, activeNav]);
 
   const groupedSections = useMemo(
     () => groupContactsByInitial(filteredContacts, settings.sortMode),
@@ -825,6 +886,9 @@ export default function App() {
       ...saved,
       addressbookUrl: saved.addressbookUrl || session?.activeAddressbookUrl,
       conflictState: undefined,
+      dirty: true,
+      updatedAt: new Date().toISOString(),
+      isUnsaved: undefined, // Remove unsaved flag when saved
     };
     setContacts((prev) => {
       if (isNew) return [enriched, ...prev];
@@ -842,8 +906,75 @@ export default function App() {
     setSelectedUid(enriched.uid);
     setEditorOpen(false);
     setEditingContact(null);
+    setIsInlineEditing(false);
+    setInlineEditingContact(null);
     setMobileShowDetail(true);
     notify(isNew ? `Kontakt „${enriched.fullName}“ angelegt` : `Änderungen für „${enriched.fullName}“ gespeichert`);
+  };
+
+  const handleStartInlineEdit = () => {
+    if (isActiveReadOnly) {
+      notify('Dieses Adressbuch ist schreibgeschützt.');
+      return;
+    }
+    
+    // Check if there's already an unsaved contact with no actual content
+    const existingUnsaved = contacts.find((c) => 
+      c.isUnsaved && 
+      !c.firstName && 
+      !c.lastName && 
+      !c.organization &&
+      c.phones.every((p) => !p.value) &&
+      c.emails.every((e) => !e.value) &&
+      c.addresses.length === 0
+    );
+    
+    if (existingUnsaved) {
+      // Reuse existing empty unsaved contact
+      setInlineEditingContact(existingUnsaved);
+      setIsInlineEditing(true);
+      setSelectedUid(existingUnsaved.uid);
+      setMobileShowDetail(true);
+      return;
+    }
+    
+    const newUid = `new_${Date.now()}_${Math.random().toString(36).slice(2, 9)}`;
+    
+    // Auto-increment name if "Neuer Kontakt" already exists
+    let fullName = 'Neuer Kontakt';
+    let counter = 1;
+    while (contacts.some((c) => c.fullName === fullName)) {
+      counter++;
+      fullName = `Neuer Kontakt ${counter}`;
+    }
+    
+    const newContact: Contact = {
+      uid: newUid,
+      firstName: '',
+      lastName: '',
+      fullName,
+      phones: [{ id: `tel_${Date.now()}`, value: '', type: 'cell' }],
+      emails: [{ id: `em_${Date.now()}`, value: '', type: 'home' }],
+      addresses: [],
+      groups: [],
+      dirty: false,
+      updatedAt: new Date().toISOString(),
+      isUnsaved: true,
+    };
+    setContacts((prev) => [newContact, ...prev]);
+    setInlineEditingContact(newContact);
+    setIsInlineEditing(true);
+    setSelectedUid(newUid);
+    setMobileShowDetail(true);
+  };
+
+  const handleCancelInlineEdit = () => {
+    setIsInlineEditing(false);
+    setInlineEditingContact(null);
+    setSelectedUid(null);
+    setMobileShowDetail(false);
+    // Remove unsaved contact from contacts array
+    setContacts((prev) => prev.filter((c) => !c.isUnsaved));
   };
 
   const handleDeleteContact = (uid: string) => {
@@ -1448,12 +1579,7 @@ export default function App() {
   ];
 
   const openNewEditor = () => {
-    if (isActiveReadOnly) {
-      notify('Dieses Adressbuch ist schreibgeschützt.');
-      return;
-    }
-    setEditingContact(null);
-    setEditorOpen(true);
+    handleStartInlineEdit();
   };
 
   return (
@@ -1810,20 +1936,8 @@ export default function App() {
                                 key={contact.uid}
                                 contact={contact}
                                 entryIndex={entryIndex}
-                                selected={selectedContact?.uid === contact.uid}
-                                onSelect={(uid) => {
-                                  if (window.innerWidth < 1024) {
-                                    setDetailTransition('m3-detail-push');
-                                  } else if (selectedUid && selectedUid !== uid) {
-                                    const prevIdx = filteredContacts.findIndex((c) => c.uid === selectedUid);
-                                    const nextIdx = filteredContacts.findIndex((c) => c.uid === uid);
-                                    setDetailTransition(
-                                      nextIdx > prevIdx ? 'm3-detail-next' : 'm3-detail-prev'
-                                    );
-                                  }
-                                  setSelectedUid(uid);
-                                  setMobileShowDetail(true);
-                                }}
+                                selected={selectedUids.has(contact.uid)}
+                                onSelect={handleSelectContact}
                                 onToggleStar={handleToggleStar}
                                 onDelete={handleDeleteContact}
                               />
@@ -1844,7 +1958,16 @@ export default function App() {
                 mobileShowDetail ? 'block' : 'hidden lg:block'
               }`}
             >
-              {selectedContact ? (
+              {isInlineEditing && inlineEditingContact ? (
+                <ContactEditorModal
+                  open={true}
+                  initialContact={inlineEditingContact}
+                  groups={groups}
+                  onClose={handleCancelInlineEdit}
+                  onSave={(contact) => handleSaveContact(contact, true)}
+                  inline={true}
+                />
+              ) : selectedContact ? (
                 <ContactDetailPane
                   contact={selectedContact}
                   transitionClass={detailTransition}

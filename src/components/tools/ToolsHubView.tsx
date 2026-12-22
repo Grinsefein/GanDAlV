@@ -481,23 +481,23 @@ export const ToolsHubView: React.FC<ToolsHubViewProps> = ({
         key={tool.id}
         type="button"
         onClick={() => openTool(tool.id)}
-        className="m3-transition group flex items-center gap-3.5 rounded-2xl bg-[var(--m3-surface-container-low)] hover:bg-[var(--m3-surface-container)] px-4 py-3.5 text-left cursor-pointer focus:outline-none focus-visible:ring-2 focus-visible:ring-[var(--m3-primary)]"
+        className="m3-transition group flex items-center gap-3 rounded-2xl bg-[var(--m3-surface-container-low)] hover:bg-[var(--m3-surface-container)] px-4 py-3 text-left cursor-pointer focus:outline-none focus-visible:ring-2 focus-visible:ring-[var(--m3-primary)]"
+        title={tool.description}
       >
         <div
-          className={`flex h-10 w-10 shrink-0 items-center justify-center rounded-2xl ${
+          className={`flex h-9 w-9 shrink-0 items-center justify-center rounded-xl ${
             tool.hasAttention
               ? 'bg-[var(--m3-primary-container)] text-[var(--m3-on-primary-container)]'
               : 'bg-[var(--m3-surface-container-high)] text-[var(--m3-on-surface-variant)]'
           }`}
         >
-          <Icon className="h-5 w-5" />
+          <Icon className="h-4.5 w-4.5" />
         </div>
         <div className="min-w-0 flex-1">
           <h3 className="truncate text-sm font-bold text-[var(--m3-on-surface)]">{tool.title}</h3>
-          <p className="truncate text-xs text-[var(--m3-on-surface-variant)]">{tool.description}</p>
         </div>
         <span
-          className={`shrink-0 rounded-full px-2.5 py-1 text-[0.7rem] font-semibold tabular-nums ${
+          className={`shrink-0 rounded-full px-2 py-0.5 text-[0.7rem] font-semibold tabular-nums ${
             tool.hasAttention
               ? 'bg-[var(--m3-primary-container)] text-[var(--m3-on-primary-container)]'
               : 'bg-[var(--m3-surface-container-high)] text-[var(--m3-on-surface-variant)]'
@@ -517,30 +517,23 @@ export const ToolsHubView: React.FC<ToolsHubViewProps> = ({
       }`}
     >
       <header className="space-y-4">
-        <div className="flex flex-col gap-3 md:flex-row md:items-center md:justify-between">
+        <div className="flex flex-col gap-2 md:flex-row md:items-center md:justify-between">
           <div>
             <h1 className="text-2xl md:text-3xl font-extrabold tracking-tight text-[var(--m3-on-surface)]">
               Tools &amp; Datenhygiene
             </h1>
-            <p className="mt-1 text-sm text-[var(--m3-on-surface-variant)] tabular-nums">
+            <p className="mt-1 text-xs text-[var(--m3-on-surface-variant)] tabular-nums">
               {contacts.length} Kontakte · {groups.length} Gruppen · {metrics.totalFindings}{' '}
               {metrics.totalFindings === 1 ? 'Hinweis' : 'Hinweise'}
             </p>
           </div>
 
-          <div className="flex flex-wrap items-center gap-x-4 gap-y-2 text-xs text-[var(--m3-on-surface-variant)]">
-            <span
-              className="inline-flex items-center gap-1.5"
-              title="Automatisches Backup vor jedem Speichervorgang"
-            >
-              <ShieldCheck className="h-4 w-4 shrink-0 text-[var(--m3-success)]" />
-              Auto-Backup
-            </span>
+          <div className="flex items-center gap-3 text-xs text-[var(--m3-on-surface-variant)]">
             <M3Switch
               inline
               checked={dryRunEnabled}
               onChange={(val) => onUpdateSettings({ dryRunEnabled: val })}
-              label="Dry-Run Diff"
+              label="Dry-Run"
               ariaLabel="Dry-Run Diff Vorschau vor Änderungen aktivieren"
             />
           </div>

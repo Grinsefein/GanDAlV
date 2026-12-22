@@ -7,7 +7,7 @@ interface ContactListItemProps {
   contact: Contact;
   selected: boolean;
   entryIndex?: number;
-  onSelect: (uid: string) => void;
+  onSelect: (uid: string, ctrlKey?: boolean, shiftKey?: boolean) => void;
   onToggleStar: (uid: string) => void;
   onDelete: (uid: string) => void;
 }
@@ -127,12 +127,12 @@ export const ContactListItem: React.FC<ContactListItemProps> = ({
       >
         <button
           type="button"
-          onClick={() => {
+          onClick={(e) => {
             if (movedRef.current) {
               movedRef.current = false;
               return;
             }
-            onSelect(contact.uid);
+            onSelect(contact.uid, e.ctrlKey || e.metaKey, e.shiftKey);
           }}
           aria-pressed={selected}
           aria-label={`Kontakt ${contact.fullName} öffnen`}

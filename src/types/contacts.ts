@@ -75,6 +75,8 @@ export interface Contact {
   /** Conflict metadata if server returned 412 or 404 */
   conflictState?: 'etag_mismatch' | 'deleted_remote' | 'read_only';
   rawVCard?: string;
+  /** Flag for unsaved new contacts that haven't been persisted yet */
+  isUnsaved?: boolean;
 }
 
 export interface ContactGroup {

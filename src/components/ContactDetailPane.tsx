@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useState, useRef, useEffect } from 'react';
 import {
   AlertTriangle,
   ArrowLeft,
@@ -12,9 +12,11 @@ import {
   ExternalLink,
   Globe,
   Heart,
+  Info,
   Lock,
   Mail,
   MapPin,
+  MoreVertical,
   Pencil,
   Phone,
   Star,
@@ -81,6 +83,19 @@ export const ContactDetailPane: React.FC<ContactDetailPaneProps> = ({
   const [copiedId, setCopiedId] = useState<string | null>(null);
   const [confirmDelete, setConfirmDelete] = useState(false);
   const [starPop, setStarPop] = useState(false);
+  const [showContextMenu, setShowContextMenu] = useState(false);
+  const contextMenuRef = useRef<HTMLDivElement>(null);
+
+  // Close context menu when clicking outside
+  useEffect(() => {
+    const handleClickOutside = (event: MouseEvent) => {
+      if (contextMenuRef.current && !contextMenuRef.current.contains(event.target as Node)) {
+        setShowContextMenu(false);
+      }
+    };
+    document.addEventListener('mousedown', handleClickOutside);
+    return () => document.removeEventListener('mousedown', handleClickOutside);
+  }, []);
 
   const writableTargets = addressbooks.filter((b) => !b.readOnly && b.url !== activeAddressbookUrl);
 
@@ -157,15 +172,74 @@ export const ContactDetailPane: React.FC<ContactDetailPaneProps> = ({
           >
             <Download className="h-5 w-5" />
           </button>
-          <button
-            type="button"
-            disabled={readOnly}
-            onClick={() => setConfirmDelete(true)}
-            aria-label={`${contact.fullName} löschen`}
-            className="m3-transition m3-press flex h-11 w-11 items-center justify-center rounded-full bg-[var(--m3-surface-container)] text-[var(--m3-error)] hover:bg-[var(--m3-error-container)] disabled:opacity-40 cursor-pointer"
-          >
-            <Trash2 className="h-5 w-5" />
-          </button>
+          <div className="relative group">
+            <button
+              type="button"
+              aria-label="Metadaten anzeigen"
+              className="m3-transition flex h-11 w-11 items-center justify-center rounded-full bg-[var(--m3-surface-container)] text-[var(--m3-on-surface-variant)] hover:bg-[var(--m3-surface-container-high)] cursor-pointer"
+            >
+              <Info className="h-5 w-5" />
+            </button>
+            <div className="absolute right-0 top-full z-50 mt-2 w-64 rounded-2xl bg-[var(--m3-surface-container-lowest)] border border-[var(--m3-outline-variant)]/60 p-4 shadow-xl opacity-0 invisible group-hover:opacity-100 group-hover:visible transition-all">
+              <div className="space-y-2 text-xs text-[var(--m3-on-surface-variant)] font-mono-tabular">
+                <div><span className="font-semibold">UID:</span> {contact.uid}</div>
+                {contact.etag && <div><span className="font-semibold">ETag:</span> {contact.etag}</div>}
+                {contact.vcardVersion && <div><span className="font-semibold">vCard:</span> {contact.vcardVersion}</div>}
+                {contact.extraProperties && contact.extraProperties.length > 0 && (
+                  <div><span className="font-semibold">Zusatzfelder:</span> {contact.extraProperties.length}</div>
+                )}
+              </div>
+            </div>
+          </div>
+          <div className="relative" ref={contextMenuRef}>
+            <button
+              type="button"
+              onClick={() => setShowContextMenu(!showContextMenu)}
+              aria-label="Mehr Optionen"
+              className="m3-transition flex h-11 w-11 items-center justify-center rounded-full bg-[var(--m3-surface-container)] text-[var(--m3-on-surface-variant)] hover:bg-[var(--m3-surface-container-high)] cursor-pointer"
+            >
+              <MoreVertical className="h-5 w-5" />
+            </button>
+            {showContextMenu && (
+              <div className="absolute right-0 top-full z-50 mt-2 w-56 rounded-2xl bg-[var(--m3-surface-container-lowest)] border border-[var(--m3-outline-variant)]/60 shadow-xl overflow-hidden">
+                <button
+                  type="button"
+                  disabled={readOnly}
+                  onClick={() => {
+                    setConfirmDelete(true);
+                    setShowContextMenu(false);
+                  }}
+                  className="w-full flex items-center gap-3 px-4 py-3 text-sm text-[var(--m3-on-surface)] hover:bg-[var(--m3-surface-container-high)] disabled:opacity-40 disabled:cursor-not-allowed cursor-pointer transition-colors"
+                >
+                  <Trash2 className="h-4 w-4 text-[var(--m3-error)]" />
+                  Löschen
+                </button>
+                <button
+                  type="button"
+                  disabled={readOnly}
+                  onClick={() => {
+                    onEdit(contact);
+                    setShowContextMenu(false);
+                  }}
+                  className="w-full flex items-center gap-3 px-4 py-3 text-sm text-[var(--m3-on-surface)] hover:bg-[var(--m3-surface-container-high)] disabled:opacity-40 disabled:cursor-not-allowed cursor-pointer transition-colors"
+                >
+                  <Pencil className="h-4 w-4" />
+                  Bearbeiten
+                </button>
+                <button
+                  type="button"
+                  onClick={() => {
+                    handleExportSingle();
+                    setShowContextMenu(false);
+                  }}
+                  className="w-full flex items-center gap-3 px-4 py-3 text-sm text-[var(--m3-on-surface)] hover:bg-[var(--m3-surface-container-high)] cursor-pointer transition-colors"
+                >
+                  <Download className="h-4 w-4" />
+                  Als vCard exportieren
+                </button>
+              </div>
+            )}
+          </div>
           <button
             type="button"
             disabled={readOnly}
@@ -531,29 +605,6 @@ export const ContactDetailPane: React.FC<ContactDetailPaneProps> = ({
             </p>
           </section>
         )}
-
-        {/* Quiet CardDAV metadata */}
-        <footer className="px-2 pb-4 text-xs text-[var(--m3-on-surface-variant)] font-mono-tabular flex flex-wrap items-center gap-x-3 gap-y-1">
-          <span>UID: {contact.uid}</span>
-          {contact.etag && (
-            <>
-              <span aria-hidden="true">·</span>
-              <span>ETag: {contact.etag}</span>
-            </>
-          )}
-          {contact.vcardVersion && (
-            <>
-              <span aria-hidden="true">·</span>
-              <span>vCard {contact.vcardVersion}</span>
-            </>
-          )}
-          {contact.extraProperties && contact.extraProperties.length > 0 && (
-            <>
-              <span aria-hidden="true">·</span>
-              <span>{contact.extraProperties.length} Zusatzfelder erhalten</span>
-            </>
-          )}
-        </footer>
       </div>
     </article>
   );
