@@ -101,7 +101,7 @@ export const SettingsView: React.FC<SettingsViewProps> = ({
   };
 
   return (
-    <div className="m3-animate-view mx-auto max-w-4xl px-5 py-6 md:px-8 md:py-8 space-y-6">
+    <div className="mx-auto max-w-4xl px-5 py-6 md:px-8 md:py-8 space-y-6">
       <header className="flex flex-wrap items-end justify-between gap-4">
         <div>
           <h1 className="text-2xl md:text-3xl font-extrabold tracking-tight">Einstellungen</h1>

@@ -86,7 +86,7 @@ export const GroupsView: React.FC<GroupsViewProps> = ({
   };
 
   return (
-    <div className="m3-animate-view mx-auto max-w-6xl px-5 py-6 md:px-8 md:py-8 space-y-6">
+    <div className="mx-auto max-w-6xl px-5 py-6 md:px-8 md:py-8 space-y-6">
       {/* Header */}
       <header className="flex flex-wrap items-end justify-between gap-4">
         <div>
@@ -112,7 +112,7 @@ export const GroupsView: React.FC<GroupsViewProps> = ({
       {showCreateForm && (
         <form
           onSubmit={handleCreate}
-          className="rounded-3xl bg-[var(--m3-surface-container-low)] p-5 md:p-6 space-y-4"
+          className="m3-animate-expand rounded-3xl bg-[var(--m3-surface-container-low)] p-5 md:p-6 space-y-4"
         >
           <h2 className="text-base font-bold">Neue Kontaktgruppe anlegen</h2>
           {formError && (

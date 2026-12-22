@@ -154,7 +154,7 @@ export const DataBackupView: React.FC<DataBackupViewProps> = ({
   };
 
   return (
-    <div className="m3-animate-view mx-auto max-w-5xl px-5 py-6 md:px-8 md:py-8 space-y-6">
+    <div className="mx-auto max-w-5xl px-5 py-6 md:px-8 md:py-8 space-y-6">
       <header>
         <h1 className="text-2xl md:text-3xl font-extrabold tracking-tight">Import, Export & Backup</h1>
         <p className="mt-1 text-sm text-[var(--m3-on-surface-variant)] tabular-nums">
@@ -271,7 +271,7 @@ export const DataBackupView: React.FC<DataBackupViewProps> = ({
         )}
 
         {previewContacts && (
-          <div className="rounded-2xl bg-[var(--m3-surface-container-lowest)] p-4 space-y-3 border border-[var(--m3-outline-variant)]">
+          <div className="m3-animate-expand rounded-2xl bg-[var(--m3-surface-container-lowest)] p-4 space-y-3 border border-[var(--m3-outline-variant)]">
             <div className="flex flex-wrap items-center justify-between gap-2">
               <p className="text-sm font-bold tabular-nums">
                 Vorschau: {previewContacts.length} Kontakte aus {importSource}

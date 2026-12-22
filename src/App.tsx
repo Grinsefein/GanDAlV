@@ -106,22 +106,63 @@ export default function App() {
     ctagByBookRef.current = ctagByBook;
   }, [ctagByBook]);
 
+  // Spatial navigation & context-aware motion state
+  const [navDirection, setNavDirection] = useState<'none' | 'forward' | 'backward'>('none');
+  const [detailTransition, setDetailTransition] = useState<
+    'm3-animate-detail' | 'm3-detail-next' | 'm3-detail-prev' | 'm3-detail-push'
+  >('m3-animate-detail');
+  const [syncDoneFlash, setSyncDoneFlash] = useState(false);
+  const wasSyncingRef = useRef(false);
+  useEffect(() => {
+    if (wasSyncingRef.current && !syncing) {
+      setSyncDoneFlash(true);
+      const t = window.setTimeout(() => setSyncDoneFlash(false), 980);
+      wasSyncingRef.current = syncing;
+      return () => window.clearTimeout(t);
+    }
+    wasSyncingRef.current = syncing;
+  }, [syncing]);
+
   // Feedback snackbar & screenreader live region
   const [toast, setToast] = useState<string | null>(null);
+  const [toastClosing, setToastClosing] = useState(false);
   const [liveAnnouncement, setLiveAnnouncement] = useState('');
   const toastTimerRef = useRef<number | null>(null);
+  const toastExitTimerRef = useRef<number | null>(null);
   const searchInputRef = useRef<HTMLInputElement>(null);
 
   const notify = useCallback(
     (msg: string) => {
+      setToastClosing(false);
       setToast(msg);
       if (settings.screenReaderHints) {
         setLiveAnnouncement(msg);
       }
       if (toastTimerRef.current) window.clearTimeout(toastTimerRef.current);
-      toastTimerRef.current = window.setTimeout(() => setToast(null), 3200);
+      if (toastExitTimerRef.current) window.clearTimeout(toastExitTimerRef.current);
+      toastTimerRef.current = window.setTimeout(() => {
+        setToastClosing(true);
+        toastExitTimerRef.current = window.setTimeout(() => {
+          setToast(null);
+          setToastClosing(false);
+        }, 190);
+      }, 3000);
     },
     [settings.screenReaderHints]
+  );
+
+  const NAV_ORDER: NavSection[] = ['contacts', 'groups', 'duplicates', 'data', 'settings'];
+  const navigateTo = useCallback(
+    (target: NavSection) => {
+      setActiveNav((current) => {
+        if (current === target) return current;
+        const fromIdx = NAV_ORDER.indexOf(current);
+        const toIdx = NAV_ORDER.indexOf(target);
+        setNavDirection(toIdx > fromIdx ? 'forward' : 'backward');
+        return target;
+      });
+    },
+    []
   );
 
   // Load persisted offline data on mount
@@ -1206,7 +1247,7 @@ export default function App() {
         return [...prev, ...newGroups.filter((g) => !names.has(g.name.toLowerCase()))];
       });
     }
-    setActiveNav('contacts');
+    navigateTo('contacts');
     notify(`${incoming.length} Kontakte importiert (Backup vor Import gespeichert)`);
   };
 
@@ -1284,7 +1325,7 @@ export default function App() {
               href="#contacts"
               onClick={(e) => {
                 e.preventDefault();
-                setActiveNav('contacts');
+                navigateTo('contacts');
               }}
               className="font-display text-xl font-extrabold tracking-tight text-[var(--m3-on-surface)] whitespace-nowrap"
             >
@@ -1310,7 +1351,7 @@ export default function App() {
                 <button
                   key={item.id}
                   type="button"
-                  onClick={() => setActiveNav(item.id)}
+                  onClick={() => navigateTo(item.id)}
                   aria-current={active ? 'page' : undefined}
                   className={`m3-transition flex w-full items-center justify-between gap-3 rounded-full px-4 py-2.5 text-sm font-semibold cursor-pointer ${
                     active
@@ -1340,7 +1381,7 @@ export default function App() {
             type="button"
             onClick={() => {
               if (session) void runCardDavSync(session, false);
-              else setActiveNav('settings');
+              else navigateTo('settings');
             }}
             className="m3-transition flex w-full items-center justify-between gap-2 rounded-2xl bg-[var(--m3-surface-container)] px-3.5 py-2.5 text-left text-xs hover:bg-[var(--m3-surface-container-high)] cursor-pointer"
           >
@@ -1367,7 +1408,11 @@ export default function App() {
             onClick={() => setSettings((prev) => ({ ...prev, theme: resolvedDark ? 'light' : 'dark' }))}
             className="m3-transition flex w-full items-center gap-2.5 rounded-full px-3.5 py-2 text-xs font-semibold text-[var(--m3-on-surface-variant)] hover:bg-[var(--m3-surface-container-high)] hover:text-[var(--m3-on-surface)] cursor-pointer"
           >
-            {resolvedDark ? <Sun className="h-4 w-4" /> : <Moon className="h-4 w-4" />}
+            {resolvedDark ? (
+              <Sun key="sun" className="m3-icon-swap h-4 w-4" />
+            ) : (
+              <Moon key="moon" className="m3-icon-swap h-4 w-4" />
+            )}
             {resolvedDark ? 'Helles Design' : 'Dunkles Design'}
           </button>
         </div>
@@ -1395,33 +1440,52 @@ export default function App() {
             aria-label={resolvedDark ? 'Helles Design aktivieren' : 'Dunkles Design aktivieren'}
             className="flex h-10 w-10 items-center justify-center rounded-full hover:bg-[var(--m3-surface-container)] cursor-pointer"
           >
-            {resolvedDark ? <Sun className="h-5 w-5" /> : <Moon className="h-5 w-5" />}
+            {resolvedDark ? (
+              <Sun key="msun" className="m3-icon-swap h-5 w-5" />
+            ) : (
+              <Moon key="mmoon" className="m3-icon-swap h-5 w-5" />
+            )}
           </button>
         </div>
       </header>
 
       {/* Main Content Area */}
       <main id="main-content" className="relative flex-1 min-w-0 pb-20 lg:pb-0">
-        {syncing && (
+        {syncing ? (
           <div
             role="progressbar"
             aria-label="Synchronisation läuft"
-            className="m3-sync-bar sticky top-0 z-30 h-0.5 w-full"
+            className="m3-sync-bar sticky top-0 z-30 w-full"
           />
-        )}
+        ) : syncDoneFlash ? (
+          <div
+            aria-hidden="true"
+            className="m3-sync-done sticky top-0 z-30 w-full"
+          />
+        ) : null}
 
         {!isOnline && (
           <div
             role="status"
-            className="flex items-center justify-center gap-2 bg-[var(--m3-warning-container)] px-4 py-2 text-xs font-semibold text-[var(--m3-on-warning-container)]"
+            className="m3-animate-expand flex items-center justify-center gap-2 bg-[var(--m3-warning-container)] px-4 py-2 text-xs font-semibold text-[var(--m3-on-warning-container)]"
           >
             <CloudOff className="h-4 w-4 shrink-0" />
             Offline-Modus aktiv — Änderungen werden lokal gespeichert und automatisch synchronisiert.
           </div>
         )}
 
+        <div
+          key={activeNav}
+          className={
+            navDirection === 'forward'
+              ? 'm3-nav-forward'
+              : navDirection === 'backward'
+                ? 'm3-nav-backward'
+                : 'm3-animate-view'
+          }
+        >
         {activeNav === 'contacts' && (
-          <div className="m3-animate-view grid grid-cols-1 lg:grid-cols-12 h-full lg:h-screen">
+          <div className="grid grid-cols-1 lg:grid-cols-12 h-full lg:h-screen">
             {/* Master List Column */}
             <section
               aria-label="Kontaktliste"
@@ -1538,18 +1602,28 @@ export default function App() {
               <div className="max-lg:no-scrollbar flex-1 overflow-y-auto px-3 py-3 pb-24 lg:pb-4 space-y-4">
                 {!hydrated ? (
                   <div className="space-y-2.5 px-1" aria-label="Kontakte werden geladen">
-                    {[1, 2, 3, 4, 5].map((n) => (
-                      <div key={n} className="flex items-center gap-3.5 rounded-2xl bg-[var(--m3-surface-container-low)] p-3 animate-pulse">
-                        <div className="h-11 w-11 rounded-full bg-[var(--m3-surface-container-highest)]" />
+                    {[1, 2, 3, 4, 5, 6].map((n) => (
+                      <div
+                        key={n}
+                        style={{ animationDelay: `${n * 45}ms` }}
+                        className="m3-shimmer m3-animate-item flex items-center gap-3.5 rounded-2xl bg-[var(--m3-surface-container-low)] p-3"
+                      >
+                        <div className="h-11 w-11 shrink-0 rounded-full bg-[var(--m3-surface-container-highest)]" />
                         <div className="flex-1 space-y-2">
-                          <div className="h-3.5 w-36 rounded bg-[var(--m3-surface-container-highest)]" />
-                          <div className="h-3 w-48 rounded bg-[var(--m3-surface-container-highest)]" />
+                          <div
+                            className="h-3.5 rounded-full bg-[var(--m3-surface-container-highest)]"
+                            style={{ width: `${55 + ((n * 17) % 30)}%` }}
+                          />
+                          <div
+                            className="h-3 rounded-full bg-[var(--m3-surface-container-highest)]/80"
+                            style={{ width: `${40 + ((n * 13) % 35)}%` }}
+                          />
                         </div>
                       </div>
                     ))}
                   </div>
                 ) : groupedSections.length === 0 ? (
-                  <div className="px-4 py-12 text-center">
+                  <div className="m3-animate-view px-4 py-12 text-center">
                     <p className="text-sm font-bold">Keine Kontakte gefunden</p>
                     <p className="mt-1 text-xs text-[var(--m3-on-surface-variant)]">
                       Passe Suchbegriff oder Gruppenfilter an oder erstelle einen neuen Eintrag.
@@ -1561,34 +1635,50 @@ export default function App() {
                         setGroupFilter(null);
                         setOnlyStarred(false);
                       }}
-                      className="mt-4 rounded-full bg-[var(--m3-secondary-container)] px-4 py-2 text-xs font-semibold text-[var(--m3-on-secondary-container)] cursor-pointer"
+                      className="m3-transition m3-press mt-4 rounded-full bg-[var(--m3-secondary-container)] px-4 py-2 text-xs font-semibold text-[var(--m3-on-secondary-container)] cursor-pointer"
                     >
                       Filter zurücksetzen
                     </button>
                   </div>
                 ) : (
-                  groupedSections.map((sec) => (
-                    <div key={sec.letter} className="space-y-1">
-                      <h2 className="px-3 text-xs font-bold text-[var(--m3-primary)] font-display">
-                        {sec.letter}
-                      </h2>
-                      <div className="space-y-1">
-                        {sec.items.map((contact) => (
-                          <ContactListItem
-                            key={contact.uid}
-                            contact={contact}
-                            selected={selectedContact?.uid === contact.uid}
-                            onSelect={(uid) => {
-                              setSelectedUid(uid);
-                              setMobileShowDetail(true);
-                            }}
-                            onToggleStar={handleToggleStar}
-                            onDelete={handleDeleteContact}
-                          />
-                        ))}
+                  (() => {
+                    let rowCounter = 0;
+                    return groupedSections.map((sec) => (
+                      <div key={sec.letter} className="space-y-1">
+                        <h2 className="px-3 text-xs font-bold text-[var(--m3-primary)] font-display">
+                          {sec.letter}
+                        </h2>
+                        <div className="space-y-1">
+                          {sec.items.map((contact) => {
+                            const entryIndex = rowCounter++;
+                            return (
+                              <ContactListItem
+                                key={contact.uid}
+                                contact={contact}
+                                entryIndex={entryIndex}
+                                selected={selectedContact?.uid === contact.uid}
+                                onSelect={(uid) => {
+                                  if (window.innerWidth < 1024) {
+                                    setDetailTransition('m3-detail-push');
+                                  } else if (selectedUid && selectedUid !== uid) {
+                                    const prevIdx = filteredContacts.findIndex((c) => c.uid === selectedUid);
+                                    const nextIdx = filteredContacts.findIndex((c) => c.uid === uid);
+                                    setDetailTransition(
+                                      nextIdx > prevIdx ? 'm3-detail-next' : 'm3-detail-prev'
+                                    );
+                                  }
+                                  setSelectedUid(uid);
+                                  setMobileShowDetail(true);
+                                }}
+                                onToggleStar={handleToggleStar}
+                                onDelete={handleDeleteContact}
+                              />
+                            );
+                          })}
+                        </div>
                       </div>
-                    </div>
-                  ))
+                    ));
+                  })()
                 )}
               </div>
             </section>
@@ -1603,6 +1693,7 @@ export default function App() {
               {selectedContact ? (
                 <ContactDetailPane
                   contact={selectedContact}
+                  transitionClass={detailTransition}
                   readOnly={isActiveReadOnly}
                   addressbooks={session?.addressbooks}
                   activeAddressbookUrl={session?.activeAddressbookUrl}
@@ -1649,7 +1740,7 @@ export default function App() {
             onOpenGroupContacts={(grpName) => {
               setGroupFilter(grpName);
               setOnlyStarred(false);
-              setActiveNav('contacts');
+              navigateTo('contacts');
             }}
           />
         )}
@@ -1719,6 +1810,7 @@ export default function App() {
             onResetDemoData={handleResetDemoData}
           />
         )}
+        </div>
       </main>
 
       {/* Mobile Floating Action Button (Contacts View) */}
@@ -1746,7 +1838,7 @@ export default function App() {
               key={item.id}
               type="button"
               onClick={() => {
-                setActiveNav(item.id);
+                navigateTo(item.id);
                 setMobileShowDetail(false);
               }}
               aria-current={active ? 'page' : undefined}
@@ -1811,11 +1903,13 @@ export default function App() {
         onReAuthenticate={handleReAuthenticate}
       />
 
-      {/* M3 Snackbar Toast */}
+      {/* M3 Snackbar Toast (spring entrance + graceful exit) */}
       {toast && (
         <div
           role="status"
-          className="m3-animate-toast fixed bottom-20 left-1/2 z-50 -translate-x-1/2 lg:bottom-6 lg:left-72 lg:translate-x-0 rounded-2xl bg-[var(--m3-on-surface)] px-5 py-3 text-sm font-medium text-[var(--m3-surface)] shadow-xl max-w-[calc(100vw-2rem)]"
+          className={`${
+            toastClosing ? 'm3-animate-toast-out' : 'm3-animate-toast'
+          } fixed bottom-20 left-1/2 z-50 -translate-x-1/2 lg:bottom-6 lg:left-72 lg:translate-x-0 rounded-2xl bg-[var(--m3-on-surface)] px-5 py-3 text-sm font-medium text-[var(--m3-surface)] shadow-xl max-w-[calc(100vw-2rem)]`}
         >
           {toast}
         </div>

@@ -1,4 +1,4 @@
-import React, { useRef, useState } from 'react';
+import React, { useEffect, useRef, useState } from 'react';
 import { Star, Trash2, CloudUpload } from 'lucide-react';
 import type { Contact } from '../types/contacts';
 import { Avatar } from './Avatar';
@@ -6,6 +6,7 @@ import { Avatar } from './Avatar';
 interface ContactListItemProps {
   contact: Contact;
   selected: boolean;
+  entryIndex?: number;
   onSelect: (uid: string) => void;
   onToggleStar: (uid: string) => void;
   onDelete: (uid: string) => void;
@@ -16,14 +17,28 @@ const SWIPE_THRESHOLD = 72;
 export const ContactListItem: React.FC<ContactListItemProps> = ({
   contact,
   selected,
+  entryIndex,
   onSelect,
   onToggleStar,
   onDelete,
 }) => {
   const [offsetX, setOffsetX] = useState(0);
   const [isDragging, setIsDragging] = useState(false);
+  const [starPop, setStarPop] = useState(false);
+  const prevStarredRef = useRef(Boolean(contact.starred));
   const startXRef = useRef<number | null>(null);
   const movedRef = useRef(false);
+
+  useEffect(() => {
+    const nowStarred = Boolean(contact.starred);
+    if (nowStarred && !prevStarredRef.current) {
+      setStarPop(true);
+      const t = window.setTimeout(() => setStarPop(false), 380);
+      prevStarredRef.current = nowStarred;
+      return () => window.clearTimeout(t);
+    }
+    prevStarredRef.current = nowStarred;
+  }, [contact.starred]);
 
   const handlePointerDown = (e: React.PointerEvent<HTMLDivElement>) => {
     if (e.pointerType === 'mouse') return; // Swipe gesture focused on touch/pen; mouse uses click/buttons
@@ -59,8 +74,18 @@ export const ContactListItem: React.FC<ContactListItemProps> = ({
     .filter(Boolean)
     .join(' · ');
 
+  const staggerStyle =
+    entryIndex !== undefined && entryIndex < 10
+      ? { animationDelay: `${entryIndex * 28}ms` }
+      : undefined;
+
   return (
-    <div className="relative overflow-hidden rounded-2xl">
+    <div
+      style={staggerStyle}
+      className={`relative overflow-hidden rounded-2xl ${
+        entryIndex !== undefined && entryIndex < 10 ? 'm3-animate-item' : ''
+      }`}
+    >
       {/* Touch swipe background reveals */}
       {Math.abs(offsetX) > 6 && (
         <div
@@ -143,7 +168,11 @@ export const ContactListItem: React.FC<ContactListItemProps> = ({
               : 'text-[var(--m3-on-surface-variant)] opacity-40 hover:opacity-100 focus-visible:opacity-100'
           }`}
         >
-          <Star className={`h-4 w-4 ${contact.starred ? 'fill-current' : ''}`} />
+          <Star
+            className={`h-4 w-4 ${contact.starred ? 'fill-current' : ''} ${
+              starPop ? 'm3-star-pop' : ''
+            }`}
+          />
         </button>
       </div>
     </div>

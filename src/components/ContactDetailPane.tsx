@@ -30,6 +30,7 @@ import { M3Select } from './m3';
 
 interface ContactDetailPaneProps {
   contact: Contact;
+  transitionClass?: string;
   readOnly?: boolean;
   addressbooks?: AddressbookInfo[];
   activeAddressbookUrl?: string;
@@ -64,6 +65,7 @@ const ADR_LABEL: Record<string, string> = {
 
 export const ContactDetailPane: React.FC<ContactDetailPaneProps> = ({
   contact,
+  transitionClass = 'm3-animate-detail',
   readOnly = false,
   addressbooks = [],
   activeAddressbookUrl,
@@ -78,6 +80,7 @@ export const ContactDetailPane: React.FC<ContactDetailPaneProps> = ({
 }) => {
   const [copiedId, setCopiedId] = useState<string | null>(null);
   const [confirmDelete, setConfirmDelete] = useState(false);
+  const [starPop, setStarPop] = useState(false);
 
   const writableTargets = addressbooks.filter((b) => !b.readOnly && b.url !== activeAddressbookUrl);
 
@@ -106,7 +109,7 @@ export const ContactDetailPane: React.FC<ContactDetailPaneProps> = ({
     <article
       key={contact.uid}
       aria-label={`Kontaktdetails von ${contact.fullName}`}
-      className="m3-animate-detail max-lg:no-scrollbar flex h-full flex-col overflow-y-auto px-5 py-5 md:px-8 md:py-7"
+      className={`${transitionClass} max-lg:no-scrollbar flex h-full flex-col overflow-y-auto px-5 py-5 md:px-8 md:py-7`}
     >
       {/* Top Action Row */}
       <div className="flex items-center justify-between gap-3">
@@ -125,7 +128,13 @@ export const ContactDetailPane: React.FC<ContactDetailPaneProps> = ({
         <div className="flex items-center gap-2">
           <button
             type="button"
-            onClick={() => onToggleStar(contact.uid)}
+            onClick={() => {
+              if (!contact.starred) {
+                setStarPop(true);
+                window.setTimeout(() => setStarPop(false), 380);
+              }
+              onToggleStar(contact.uid);
+            }}
             aria-label={contact.starred ? 'Aus Favoriten entfernen' : 'Als Favorit markieren'}
             aria-pressed={Boolean(contact.starred)}
             className={`m3-transition m3-press flex h-11 w-11 items-center justify-center rounded-full cursor-pointer ${
@@ -134,7 +143,11 @@ export const ContactDetailPane: React.FC<ContactDetailPaneProps> = ({
                 : 'bg-[var(--m3-surface-container)] text-[var(--m3-on-surface-variant)] hover:bg-[var(--m3-surface-container-high)]'
             }`}
           >
-            <Star className={`h-5 w-5 ${contact.starred ? 'fill-current' : ''}`} />
+            <Star
+              className={`h-5 w-5 ${contact.starred ? 'fill-current' : ''} ${
+                starPop ? 'm3-star-pop' : ''
+              }`}
+            />
           </button>
           <button
             type="button"
@@ -197,7 +210,7 @@ export const ContactDetailPane: React.FC<ContactDetailPaneProps> = ({
         <div
           role="alertdialog"
           aria-labelledby="del-confirm-title"
-          className="mt-4 flex flex-wrap items-center justify-between gap-3 rounded-2xl bg-[var(--m3-error-container)] px-5 py-3.5 text-[var(--m3-on-error-container)]"
+          className="m3-animate-expand mt-4 flex flex-wrap items-center justify-between gap-3 rounded-2xl bg-[var(--m3-error-container)] px-5 py-3.5 text-[var(--m3-on-error-container)]"
         >
           <p id="del-confirm-title" className="text-sm font-medium">
             <strong>{contact.fullName}</strong> wirklich löschen? (Wird auch in die Nextcloud-Synchronisation eingereiht.)
@@ -335,7 +348,7 @@ export const ContactDetailPane: React.FC<ContactDetailPaneProps> = ({
                       aria-label={`Telefonnummer ${phone.value} kopieren`}
                       className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full text-[var(--m3-on-surface-variant)] hover:bg-[var(--m3-surface-container-highest)] cursor-pointer"
                     >
-                      {copiedId === phone.id ? <Check className="h-4 w-4 text-[var(--m3-success)]" /> : <Copy className="h-4 w-4" />}
+                      {copiedId === phone.id ? <Check className="m3-icon-swap h-4 w-4 text-[var(--m3-success)]" /> : <Copy className="h-4 w-4" />}
                     </button>
                   </div>
                 );
@@ -372,7 +385,7 @@ export const ContactDetailPane: React.FC<ContactDetailPaneProps> = ({
                       aria-label={`E-Mail-Adresse ${email.value} kopieren`}
                       className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full text-[var(--m3-on-surface-variant)] hover:bg-[var(--m3-surface-container-highest)] cursor-pointer"
                     >
-                      {copiedId === email.id ? <Check className="h-4 w-4 text-[var(--m3-success)]" /> : <Copy className="h-4 w-4" />}
+                      {copiedId === email.id ? <Check className="m3-icon-swap h-4 w-4 text-[var(--m3-success)]" /> : <Copy className="h-4 w-4" />}
                     </button>
                   </div>
                 );
@@ -410,7 +423,7 @@ export const ContactDetailPane: React.FC<ContactDetailPaneProps> = ({
                       aria-label={`Adresse ${formatted} kopieren`}
                       className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full text-[var(--m3-on-surface-variant)] hover:bg-[var(--m3-surface-container-highest)] cursor-pointer"
                     >
-                      {copiedId === addr.id ? <Check className="h-4 w-4 text-[var(--m3-success)]" /> : <Copy className="h-4 w-4" />}
+                      {copiedId === addr.id ? <Check className="m3-icon-swap h-4 w-4 text-[var(--m3-success)]" /> : <Copy className="h-4 w-4" />}
                     </button>
                   </div>
                 );

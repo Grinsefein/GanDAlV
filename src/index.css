@@ -239,11 +239,85 @@ h1, h2, h3, h4, .font-display {
 @keyframes m3ViewEnter {
   from {
     opacity: 0;
-    transform: translateY(10px) scale(0.992);
+    transform: translateY(10px) scale(0.994);
   }
   to {
     opacity: 1;
     transform: translateY(0) scale(1);
+  }
+}
+
+/* Spatial directional navigation — matches horizontal bottom bar on mobile, vertical rail on desktop */
+@keyframes m3NavForwardMobile {
+  from {
+    opacity: 0;
+    transform: translateX(22px);
+  }
+  to {
+    opacity: 1;
+    transform: translateX(0);
+  }
+}
+@keyframes m3NavBackwardMobile {
+  from {
+    opacity: 0;
+    transform: translateX(-22px);
+  }
+  to {
+    opacity: 1;
+    transform: translateX(0);
+  }
+}
+@keyframes m3NavForwardDesktop {
+  from {
+    opacity: 0;
+    transform: translateY(16px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+@keyframes m3NavBackwardDesktop {
+  from {
+    opacity: 0;
+    transform: translateY(-16px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+/* Master -> Detail directional continuity */
+@keyframes m3DetailFromBelow {
+  from {
+    opacity: 0;
+    transform: translateY(14px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+@keyframes m3DetailFromAbove {
+  from {
+    opacity: 0;
+    transform: translateY(-14px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+@keyframes m3DetailPush {
+  from {
+    opacity: 0;
+    transform: translateX(28px);
+  }
+  to {
+    opacity: 1;
+    transform: translateX(0);
   }
 }
 
@@ -289,10 +363,21 @@ h1, h2, h3, h4, .font-display {
   }
 }
 
+@keyframes m3ToastOut {
+  from {
+    opacity: 1;
+    transform: translateY(0) scale(1);
+  }
+  to {
+    opacity: 0;
+    transform: translateY(10px) scale(0.96);
+  }
+}
+
 @keyframes m3ListItemIn {
   from {
     opacity: 0;
-    transform: translateY(6px);
+    transform: translateY(8px);
   }
   to {
     opacity: 1;
@@ -300,19 +385,111 @@ h1, h2, h3, h4, .font-display {
   }
 }
 
-@keyframes m3SyncSlide {
+@keyframes m3ExpandIn {
+  from {
+    opacity: 0;
+    transform: translateY(-6px) scaleY(0.96);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0) scaleY(1);
+  }
+}
+
+@keyframes m3StarPop {
+  0% {
+    transform: scale(0.75) rotate(-14deg);
+  }
+  55% {
+    transform: scale(1.24) rotate(6deg);
+  }
+  100% {
+    transform: scale(1) rotate(0deg);
+  }
+}
+
+@keyframes m3IconSwap {
+  from {
+    opacity: 0.4;
+    transform: scale(0.65) rotate(-10deg);
+  }
+  to {
+    opacity: 1;
+    transform: scale(1) rotate(0deg);
+  }
+}
+
+@keyframes m3Shimmer {
   0% {
     transform: translateX(-100%);
   }
   100% {
-    transform: translateX(300%);
+    transform: translateX(100%);
+  }
+}
+
+/* M3 Two-Bar Indeterminate Linear Progress Indicator */
+@keyframes m3SyncPrimary {
+  0% {
+    transform: translateX(-100%) scaleX(0.35);
+  }
+  50% {
+    transform: translateX(55%) scaleX(0.7);
+  }
+  100% {
+    transform: translateX(260%) scaleX(0.35);
+  }
+}
+@keyframes m3SyncSecondary {
+  0% {
+    transform: translateX(-150%) scaleX(0.25);
+  }
+  55% {
+    transform: translateX(-150%) scaleX(0.25);
+  }
+  100% {
+    transform: translateX(240%) scaleX(0.65);
+  }
+}
+@keyframes m3SyncDone {
+  0% {
+    opacity: 1;
+    transform: scaleX(1);
+  }
+  100% {
+    opacity: 0;
+    transform: scaleX(1);
   }
 }
 
 .m3-animate-view {
-  animation: m3ViewEnter 280ms var(--m3-spring) both;
+  animation: m3ViewEnter 260ms var(--m3-spring) both;
 }
 
+.m3-nav-forward {
+  animation: m3NavForwardMobile 260ms var(--m3-spring) both;
+}
+.m3-nav-backward {
+  animation: m3NavBackwardMobile 260ms var(--m3-spring) both;
+}
+@media (min-width: 1024px) {
+  .m3-nav-forward {
+    animation: m3NavForwardDesktop 250ms var(--m3-spring) both;
+  }
+  .m3-nav-backward {
+    animation: m3NavBackwardDesktop 250ms var(--m3-spring) both;
+  }
+}
+
+.m3-detail-next {
+  animation: m3DetailFromBelow 240ms var(--m3-spring) both;
+}
+.m3-detail-prev {
+  animation: m3DetailFromAbove 240ms var(--m3-spring) both;
+}
+.m3-detail-push {
+  animation: m3DetailPush 260ms var(--m3-spring) both;
+}
 .m3-animate-detail {
   animation: m3DetailEnter 240ms var(--m3-spring) both;
 }
@@ -328,9 +505,42 @@ h1, h2, h3, h4, .font-display {
 .m3-animate-toast {
   animation: m3ToastIn 240ms var(--m3-spring) both;
 }
+.m3-animate-toast-out {
+  animation: m3ToastOut 180ms var(--m3-ease) both;
+}
 
 .m3-animate-item {
-  animation: m3ListItemIn 220ms var(--m3-spring) both;
+  animation: m3ListItemIn 260ms var(--m3-spring) both;
+}
+
+.m3-animate-expand {
+  transform-origin: top center;
+  animation: m3ExpandIn 220ms var(--m3-spring) both;
+}
+
+.m3-star-pop {
+  animation: m3StarPop 340ms var(--m3-spring) both;
+}
+
+.m3-icon-swap {
+  animation: m3IconSwap 200ms var(--m3-spring) both;
+}
+
+.m3-shimmer {
+  position: relative;
+  overflow: hidden;
+}
+.m3-shimmer::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(
+    90deg,
+    transparent 0%,
+    color-mix(in srgb, var(--m3-on-surface) 7%, transparent) 50%,
+    transparent 100%
+  );
+  animation: m3Shimmer 1.35s cubic-bezier(0.4, 0, 0.2, 1) infinite;
 }
 
 @keyframes m3MenuIn {
@@ -361,14 +571,27 @@ h1, h2, h3, h4, .font-display {
   height: 3px;
   background: var(--m3-primary-container);
 }
+.m3-sync-bar::before,
 .m3-sync-bar::after {
   content: '';
   position: absolute;
   inset: 0;
-  width: 35%;
+  width: 42%;
   background: var(--m3-primary);
   border-radius: 999px;
-  animation: m3SyncSlide 1.15s cubic-bezier(0.4, 0, 0.2, 1) infinite;
+  transform-origin: left center;
+}
+.m3-sync-bar::before {
+  animation: m3SyncPrimary 1.75s cubic-bezier(0.4, 0, 0.2, 1) infinite;
+}
+.m3-sync-bar::after {
+  animation: m3SyncSecondary 1.75s cubic-bezier(0.4, 0, 0.2, 1) infinite;
+}
+.m3-sync-done {
+  height: 3px;
+  background: var(--m3-success);
+  transform-origin: left center;
+  animation: m3SyncDone 700ms var(--m3-ease) 250ms both;
 }
 
 /* Suppress native browser search input relics so only M3 icons render */
